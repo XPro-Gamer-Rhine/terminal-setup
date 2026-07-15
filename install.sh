@@ -33,8 +33,10 @@ if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)"
 if [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
 
 step "Installing packages (kitty, fonts, oh-my-posh, fastfetch, git, gh, nvm)..."
-brew install --quiet git gh oh-my-posh fastfetch nvm || true
-brew install --cask --quiet kitty font-fira-code-nerd-font || true
+brew install --quiet git gh fastfetch nvm || true
+brew install --quiet oh-my-posh || brew install --quiet jandedobbeleer/oh-my-posh/oh-my-posh || true
+# --adopt: take ownership of a manually-installed kitty.app instead of failing.
+brew install --cask --adopt --quiet kitty font-fira-code-nerd-font || true
 
 # --- 2. oh-my-zsh + plugins -------------------------------------------------------
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
