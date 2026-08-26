@@ -21,14 +21,51 @@ wipe
 # --- oh-my-zsh ------------------------------------------------------------------
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME=""                                # prompt comes from oh-my-posh below
-# NOTE: zsh-syntax-highlighting is intentionally absent — it and
-# fast-syntax-highlighting define the same _zsh_highlight* functions, so loading
-# both means one silently overwrites the other.
-# Load order matters: zsh-autocomplete must come LAST. Loading it before
-# fast-syntax-highlighting makes f-sy-h try to wrap widgets autocomplete has not
-# created yet, and every new shell prints
-#   zsh-syntax-highlighting: unhandled ZLE widget 'insert-unambiguous-or-complete'
-plugins=(git zsh-autosuggestions fast-syntax-highlighting zsh-autocomplete)
+
+# Bundled plugins. These ship inside ~/.oh-my-zsh/plugins, so they are always
+# present and cost nothing to clone.
+plugins=(
+  git gh brew npm node docker docker-compose  # completions for the tools installed here
+  macos                                       # ofd / pfd / cdf / quick-look / showfiles
+  colored-man-pages                           # man pages in colour
+  command-not-found                           # "brew install ..." hint for an unknown command
+  extract                                     # `x archive.anything` - one command, any format
+  sudo                                        # ESC ESC re-runs the last command with sudo
+  copypath copyfile copybuffer                # cwd / file / command line -> clipboard
+  dirhistory                                  # alt-left/right = back/forward, alt-up = parent
+  jsontools                                   # pp_json, is_json, urlencode_json
+  safe-paste                                  # a pasted multi-line command is never auto-run
+)
+
+# These two wrap a brew binary and print
+#   [oh-my-zsh] zoxide not found, please install it from ...
+# on every new shell when it is absent, so gate them on the binary.
+#   fzf    - ctrl-T file picker, alt-C cd picker
+#   zoxide - `z <partial dir>` jumps to a frecent directory
+command -v fzf    >/dev/null 2>&1 && plugins+=(fzf)
+command -v zoxide >/dev/null 2>&1 && plugins+=(zoxide)
+
+# Third-party plugins are git clones under $ZSH/custom/plugins. When one is
+# missing oh-my-zsh prints
+#   [oh-my-zsh] plugin 'zsh-autocomplete' not found
+# on every single new shell and just carries on without it - which is what a
+# failed clone during install looks like from the user's side. Only list the
+# ones that actually exist, so a bad install is silent here and reported by the
+# installer's verification pass instead.
+#
+# Order matters:
+#   * zsh-completions must be sourced before oh-my-zsh runs compinit.
+#   * zsh-autocomplete must be LAST. Before fast-syntax-highlighting it makes
+#     f-sy-h wrap widgets that do not exist yet, and every new shell prints
+#     "unhandled ZLE widget 'insert-unambiguous-or-complete'".
+#   * zsh-syntax-highlighting is deliberately absent: it and
+#     fast-syntax-highlighting define the same _zsh_highlight* functions, so
+#     loading both means one silently overwrites the other.
+for _p in zsh-completions zsh-autosuggestions fast-syntax-highlighting zsh-autocomplete; do
+  [ -d "$ZSH/custom/plugins/$_p" ] && plugins+=("$_p")
+done
+unset _p
+
 source $ZSH/oh-my-zsh.sh
 
 # --- prompt: oh-my-posh + kushal ------------------------------------------------
@@ -204,6 +241,31 @@ EOF
 [ -z "${NO_POKEFETCH:-}" ] && pokemon-fastfetch
 
 cls() { wipe; pokemon-fastfetch; }
+
+# --- listing / paging ---------------------------------------------------------
+# eza replaces ls: directories first, git status column, Nerd Font icons (which
+# is why kitty.conf pins FiraCode Nerd Font Mono - without it these are tofu).
+# Guarded so the shell still works on a machine where the brew step failed.
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza  --group-directories-first --icons=auto'
+  alias l='eza   --group-directories-first --icons=auto -lbF --git'
+  alias ll='eza  --group-directories-first --icons=auto -lbF --git --header'
+  alias la='eza  --group-directories-first --icons=auto -lbFa --git --header'
+  alias lt='eza  --group-directories-first --icons=auto --tree --level=2'
+  alias lt3='eza --group-directories-first --icons=auto --tree --level=3'
+  alias ltg='eza --group-directories-first --icons=auto --tree --level=3 --git-ignore'
+else
+  alias ll='ls -lhF'
+  alias la='ls -lhAF'
+fi
+
+# bat = cat with syntax highlighting; keep plain `cat` untouched for piping.
+if command -v bat >/dev/null 2>&1; then
+  alias catp='bat --paging=never'
+  export BAT_THEME="ansi"
+  export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+fi
+
 alias ga='git add'
 alias gb='git branch'
 alias gc='git commit'

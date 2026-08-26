@@ -12,9 +12,10 @@ curl -fsSL https://raw.githubusercontent.com/XPro-Gamer-Rhine/terminal-setup/mai
 |---|---|
 | **Homebrew** | installed first, so `brew install <anything>` works right after |
 | **zsh** | set as the default login shell (`chsh`), not just assumed |
-| **kitty** | FiraCode Nerd Font Mono SemiBold, blur wallpaper background, custom powerline tabs, 60% opacity · `kitty`/`kitten` linked onto PATH |
+| **kitty** | FiraCode Nerd Font Mono SemiBold, blur wallpaper background, custom powerline tabs, 60% opacity, window pinned to 1470×890 · `kitty`/`kitten` linked onto PATH |
 | **Fira Code Nerd Font** | required for the prompt + fastfetch glyphs |
-| **oh-my-zsh** | + zsh-autosuggestions · fast-syntax-highlighting · zsh-autocomplete |
+| **oh-my-zsh** | zsh-autosuggestions · fast-syntax-highlighting · zsh-autocomplete · zsh-completions, plus bundled `git gh brew npm node docker docker-compose macos colored-man-pages command-not-found extract sudo copypath copyfile copybuffer dirhistory jsontools safe-paste` |
+| **CLI tools** | **eza** (`ls ll la lt` — icons, git column, tree view) · **zoxide** (`z <dir>`) · **fzf** (`^T` files, `⌥C` dirs) · **bat** (highlighted `catp`, colour man pages) |
 | **oh-my-posh** | kushal theme, **pinned in this repo** at `config/oh-my-posh/kushal.omp.json` |
 | **fastfetch + pokémon** | random Pokémon system greeting on every new shell (`cls` re-rolls, `NO_POKEFETCH=1` skips) |
 | **git aliases** | `gs gp gl gco gd ga gc gb gf gfa gph gpd gpdv gpo gr cls k3 k5 …` |
@@ -44,6 +45,19 @@ overwritten; every run also drops a timestamped `*.bak`.
 
 The installer ends with a verification pass and tells you exactly what failed
 instead of printing a success banner regardless.
+
+## If the kitty background is not transparent
+
+`background_opacity` is read **only when an OS window is created**, and macOS
+drops per-window alpha entirely under one accessibility setting. In order:
+
+1. **Cmd+Q kitty and reopen it** — closing the window is not enough.
+2. System Settings → Accessibility → Display → **Reduce transparency OFF**.
+3. `grep background_opacity ~/.config/kitty/kitty.conf` should print `0.6`. If
+   it prints nothing, the config never landed — re-run the installer.
+
+Only cells whose background matches the default `background` colour are made
+transparent; that is why the oh-my-posh prompt and fastfetch panel stay solid.
 
 ## Manual steps it can't do for you
 

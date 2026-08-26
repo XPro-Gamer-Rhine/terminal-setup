@@ -88,9 +88,15 @@ if [ "$CUR_SHELL" != "$ZSH_BIN" ]; then
 fi
 
 # --- 2. brew packages ------------------------------------------------------------
-step "Installing packages (git, gh, fastfetch, oh-my-posh)..."
+step "Installing packages (git, gh, fastfetch, eza, zoxide, fzf, bat, oh-my-posh)..."
 # One at a time: a single failing bottle must not take the others down with it.
-for f in git gh fastfetch; do brew install --quiet "$f" || true; done
+#   eza    - ls replacement, powers the ls/ll/la/lt aliases in .zshrc
+#   zoxide - backs the `z` jump command (oh-my-zsh zoxide plugin)
+#   fzf    - backs ctrl-T / alt-C / ctrl-R pickers (oh-my-zsh fzf plugin)
+#   bat    - syntax-highlighted cat + man pager
+# The three tool-backed plugins print a "not found, please install it" line on
+# every new shell if their binary is missing, so they are installed together.
+for f in git gh fastfetch eza zoxide fzf bat; do brew install --quiet "$f" || true; done
 brew install --quiet oh-my-posh \
   || brew install --quiet jandedobbeleer/oh-my-posh/oh-my-posh \
   || warn "oh-my-posh install failed."
@@ -123,21 +129,35 @@ fi
 ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
 mkdir -p "$ZSH_CUSTOM/plugins"
 # Clone, or refresh an existing clone so re-runs actually pick up upstream fixes.
+# A plugin counts as installed only when its entry point is on disk. A bare or
+# half-written directory still makes oh-my-zsh print
+# "[oh-my-zsh] plugin '<name>' not found" on every new shell.
+plugin_ok() { [ -f "$ZSH_CUSTOM/plugins/$2/$2.plugin.zsh" ]; }
 clone() {
   local dest="$ZSH_CUSTOM/plugins/$2"
-  if [ -d "$dest/.git" ]; then
+  if [ -d "$dest/.git" ] && plugin_ok "$@"; then
     git -C "$dest" fetch --quiet --depth 1 origin HEAD 2>/dev/null \
       && git -C "$dest" reset --hard --quiet FETCH_HEAD 2>/dev/null \
       || printf '  (could not update %s, keeping existing copy)\n' "$2"
   else
-    git clone --quiet --depth 1 "$1" "$dest" || warn "clone failed: $2"
+    # Anything already there is broken (interrupted clone, empty dir) - a plain
+    # `git clone` into it would fail with "already exists and is not empty".
+    rm -rf "$dest"
+    git clone --quiet --depth 1 "$1" "$dest" 2>/dev/null || {
+      # A shallow clone can fail on a flaky link or a server that refuses it;
+      # a full clone often still works.
+      rm -rf "$dest"
+      git clone --quiet "$1" "$dest" 2>/dev/null || warn "clone failed: $2"
+    }
   fi
+  plugin_ok "$@" || warn "$2 is still missing after install - it will be skipped."
   return 0
 }
 step "Installing zsh plugins..."
 clone https://github.com/zsh-users/zsh-autosuggestions              zsh-autosuggestions
 clone https://github.com/zdharma-continuum/fast-syntax-highlighting fast-syntax-highlighting
 clone https://github.com/marlonrichert/zsh-autocomplete             zsh-autocomplete
+clone https://github.com/zsh-users/zsh-completions                  zsh-completions
 # NOTE: zsh-syntax-highlighting is deliberately NOT installed. It and
 # fast-syntax-highlighting define the same _zsh_highlight* functions; loading
 # both means the second one silently wins. f-sy-h is the one that produces the
@@ -259,9 +279,13 @@ need_cmd fastfetch
 need_cmd oh-my-posh
 need_path /Applications/kitty.app
 need_path "$HOME/.oh-my-zsh"
-need_path "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
-need_path "$ZSH_CUSTOM/plugins/fast-syntax-highlighting"
-need_path "$ZSH_CUSTOM/plugins/zsh-autocomplete"
+for p in zsh-autosuggestions fast-syntax-highlighting zsh-autocomplete zsh-completions; do
+  need_path "$ZSH_CUSTOM/plugins/$p/$p.plugin.zsh"
+done
+need_cmd eza
+need_cmd zoxide
+need_cmd fzf
+need_cmd bat
 need_path "$HOME/.config/oh-my-posh/kushal.omp.json"
 need_path "$HOME/.nvm/nvm.sh"
 need_path "$HOME/.zshrc"
@@ -285,7 +309,11 @@ cat <<'MSG'
   ✅ zsh set as the default login shell
   ✅ Homebrew (use `brew install <app>` for everything else)
   ✅ kitty + Fira Code Nerd Font + themed tabs & blur background
-  ✅ oh-my-zsh with autosuggestions, fast-syntax-highlighting, autocomplete
+  ✅ oh-my-zsh: autosuggestions, fast-syntax-highlighting, autocomplete,
+       zsh-completions, plus bundled git/gh/brew/npm/node/docker/macos,
+       colored-man-pages, command-not-found, extract, sudo (ESC ESC),
+       copypath/copyfile/copybuffer, dirhistory, jsontools, safe-paste
+  ✅ eza (ls · ll · la · lt tree view) · zoxide (`z dir`) · fzf (^T ^R ⌥C) · bat
   ✅ oh-my-posh (kushal, pinned in this repo) · fastfetch + pokémon greeting
   ✅ nvm + Node — default is latest, LTS also installed
        nvm use --lts · nvm use 20 · nvm install 18 · dn <ver> (set default)
