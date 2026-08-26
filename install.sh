@@ -207,7 +207,14 @@ fetch config/zshrc "$HOME/.zshrc"
 mkdir -p "$HOME/.config/kitty"
 backup "$HOME/.config/kitty/kitty.conf"
 fetch config/kitty/kitty.conf            "$HOME/.config/kitty/kitty.conf"
-fetch config/kitty/bg-blurred-darker.png "$HOME/.config/kitty/bg-blurred-darker.png"
+# 240 KB binary — a failure here must not abort the rest of the run.
+fetch config/kitty/bg-blurred-darker.png "$HOME/.config/kitty/bg-blurred-darker.png" \
+  || warn "kitty background image did not download; the window will be plain black."
+
+# kitty.conf now pins the window size, but kitty only honours that when its
+# cached geometry is out of the way. Drop the stale cache so the new
+# initial_window_width/height take effect on the next launch.
+rm -f "$HOME/Library/Caches/kitty/main.json" 2>/dev/null || true
 
 # --- 8. Claude Code -------------------------------------------------------------------
 step "Installing Claude Code..."
@@ -259,6 +266,7 @@ need_path "$HOME/.config/oh-my-posh/kushal.omp.json"
 need_path "$HOME/.nvm/nvm.sh"
 need_path "$HOME/.zshrc"
 need_path "$HOME/.config/kitty/kitty.conf"
+need_path "$HOME/.config/kitty/bg-blurred-darker.png"
 need_path "$HOME/.local/bin/pokemon-colorscripts"
 ls "$HOME/Library/Fonts"/FiraCodeNerdFont* >/dev/null 2>&1 \
   || MISSING="$MISSING
@@ -284,6 +292,9 @@ cat <<'MSG'
   ✅ git aliases (gs gp gl gco gd ga gc gb gf gfa gph gpd gpdv …)
   ✅ Claude Code with the full config (bypass permissions ON)
 
-  → Quit this terminal and open kitty (Cmd+Space, "kitty").
+  → Fully quit kitty (Cmd+Q, not just close the window) and reopen it —
+    window size and background opacity are only read when kitty starts.
+    If the background is still solid, turn OFF
+    System Settings > Accessibility > Display > Reduce transparency.
     First Claude launch: run `claude login`.
 MSG

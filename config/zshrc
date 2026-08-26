@@ -10,7 +10,13 @@ export PATH="$HOME/.local/bin:$PATH"       # kitty CLI, pokemon-colorscripts, cl
 export PATH="$HOME/.npm-global/bin:$PATH"
 typeset -U path PATH                        # keep PATH free of duplicates
 
-clear
+# `clear` only erases the visible screen: xterm-kitty's terminfo has no E3
+# capability, so its clear string is just \e[H\e[2J and the scrollback buffer
+# survives — scroll up and the previous session is still sitting there.
+# ED 3 (\e[3J) is the sequence that actually drops the scrollback.
+wipe() { printf '\033[H\033[2J\033[3J'; }
+
+wipe
 
 # --- oh-my-zsh ------------------------------------------------------------------
 export ZSH="$HOME/.oh-my-zsh"
@@ -197,7 +203,7 @@ EOF
 # Run the function when starting a new shell (set NO_POKEFETCH=1 to skip)
 [ -z "${NO_POKEFETCH:-}" ] && pokemon-fastfetch
 
-alias cls='clear && pokemon-fastfetch'
+cls() { wipe; pokemon-fastfetch; }
 alias ga='git add'
 alias gb='git branch'
 alias gc='git commit'
