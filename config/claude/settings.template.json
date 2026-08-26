@@ -12,7 +12,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"__NODE__\" \"__HOME__/.claude/hooks/caveman-activate.js\"",
+            "command": "bash \"__HOME__/.claude/hooks/node-run.sh\" \"__HOME__/.claude/hooks/caveman-activate.js\"",
             "timeout": 5,
             "statusMessage": "Loading caveman mode..."
           }
@@ -24,7 +24,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"__NODE__\" \"__HOME__/.claude/hooks/caveman-mode-tracker.js\"",
+            "command": "bash \"__HOME__/.claude/hooks/node-run.sh\" \"__HOME__/.claude/hooks/caveman-mode-tracker.js\"",
             "timeout": 5,
             "statusMessage": "Tracking caveman mode..."
           }
@@ -47,6 +47,13 @@
         "source": "github",
         "repo": "JuliusBrussee/caveman"
       }
+    },
+    "thedotmack": {
+      "source": {
+        "source": "github",
+        "repo": "thedotmack/claude-mem"
+      },
+      "autoUpdate": true
     }
   },
   "effortLevel": "xhigh",
